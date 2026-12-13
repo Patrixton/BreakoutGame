@@ -1,0 +1,10 @@
+﻿namespace BreakoutGame
+{
+    public partial class AppShell : Shell
+    {
+        public AppShell()
+        {
+            InitializeComponent();
+        }
+    }
+}
