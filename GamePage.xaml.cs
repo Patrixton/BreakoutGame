@@ -4,26 +4,30 @@ namespace BreakoutGame;
 
 public partial class GamePage : ContentPage
 {
-	public GamePage()
+    private const double BallSize = 20;
+    private Ellipse _ball = new();
+    private double _ballx = 150;
+    private double _bally = 400;
+    private double _velocityX = 3;
+    private double _velocityY = -4;
+    private IDispatcherTimer? _timer;
+
+    public GamePage()
 	{
 		InitializeComponent();
 		CreateGrid(8);
+        CreateBall();
 	}
 
     private void CreateGrid(int size)
     {
-        Grid grid = new Grid { 
-
-            HeightRequest = 300, 
-            VerticalOptions = LayoutOptions.Start };
-
         for (int i = 0; i < size; i++)
         {
-            grid.RowDefinitions.Add(new RowDefinition());
+            BrickGrid.RowDefinitions.Add(new RowDefinition());
         }
         for (int i = 0; i < size; i++)
         {
-            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            BrickGrid.ColumnDefinitions.Add(new ColumnDefinition());
         }
 
         for (int row = 0; row < size; row++)
@@ -35,12 +39,67 @@ public partial class GamePage : ContentPage
                     Stroke = Colors.Black,
                     StrokeThickness = 1,
                     BackgroundColor = Colors.White,
-                    //SrokeShape = new RoundRectangle { CornerRadius = 1 },
+                    StrokeShape = new RoundRectangle { CornerRadius = 4 },
                     Margin = new Thickness(3)
                 };
-                grid.Add(border, col, row);
+                BrickGrid.Add(border, col, row);
             }
         }
-        Content = grid;
     }
+
+
+    private void PlaceBall()
+    {
+        AbsoluteLayout.SetLayoutBounds(_ball, new Rect(_ballx, _bally, BallSize, BallSize));
+    }
+    private void CreateBall()
+    {
+        _ball = new Ellipse
+        {
+            WidthRequest = BallSize,
+            HeightRequest = BallSize,
+            Fill = new SolidColorBrush(Colors.HotPink),
+        };
+        PlayArea.Add(_ball);
+        PlaceBall();
+    }
+
+    private void OnTick(Object? sender, EventArgs e)
+    {
+
+        if (PlayArea.Width <= 0)
+            return;
+        
+        _ballx += _velocityX;
+        _bally += _velocityY;
+
+        if(_ballx < 0 || _ballx + BallSize > PlayArea.Width)
+            _velocityX = -_velocityX;
+        if(_bally < 0 || _bally + BallSize > PlayArea.Height)
+            _velocityY = -_velocityY;
+
+        PlaceBall();
+
+    }
+
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _timer = Dispatcher.CreateTimer();
+        _timer.Interval = TimeSpan.FromMilliseconds(17);
+        _timer.Tick += OnTick;
+        _timer.Start();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        if (_timer != null)
+        {
+            _timer.Stop();
+            _timer.Tick -= OnTick;
+        }
+    }
+
 }	
