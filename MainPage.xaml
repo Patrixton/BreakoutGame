@@ -3,6 +3,32 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="BreakoutGame.MainPage">
 
-    
+    <VerticalStackLayout>
+
+        <Label
+            Text="Breakout"
+            FontSize="48"
+            HorizontalTextAlignment="Center"
+            Margin="50"
+            />
+
+        <Label
+            x:Name="score"
+            HorizontalTextAlignment="Center"
+            Text="Score: 0"
+            FontSize="24"
+            />
+        
+        <Button
+            x:Name="PlayB"
+            Text="Play"
+            FontSize="24"
+            BorderWidth="5"
+            BorderColor="Yellow"
+            Clicked="PlayB_Clicked"
+            Margin="500,100,500,0"
+            />
+
+    </VerticalStackLayout>
 
 </ContentPage>
