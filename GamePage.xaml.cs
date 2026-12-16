@@ -21,6 +21,7 @@ public partial class GamePage : ContentPage
     private double _paddleX;
     private double _paddleY = 150;
     private double _panStartX;
+    private bool _ballPlaced;
 
     public GamePage()
 	{
@@ -187,8 +188,17 @@ public partial class GamePage : ContentPage
         PlayArea.SizeChanged += (s, e) =>
         {
             _paddleY = PlayArea.Height - 60;
-            _paddleX = (PlayArea.Width - PaddleWidth / 2);
+            _paddleX = (PlayArea.Width - PaddleWidth) / 2;
             PlacePaddle();
+
+            if (!_ballPlaced)
+            {
+                _ballPlaced = true;
+                _bally = _paddleY - BallSize - 10;
+                _ballx = PlayArea.Width / 2;
+                PlaceBall();
+
+            }
         };
 
         var pan = new PanGestureRecognizer();
