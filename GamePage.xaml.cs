@@ -76,7 +76,7 @@ public partial class GamePage : ContentPage
         PlaceBall();
     }
 
-    private void OnTick(Object? sender, EventArgs e)
+    private async void OnTick(Object? sender, EventArgs e)
     {
 
         if (PlayArea.Width <= 0)
@@ -87,7 +87,7 @@ public partial class GamePage : ContentPage
 
         if(_ballx < 0 || _ballx + BallSize > PlayArea.Width)
             _velocityX = -_velocityX;
-        if(_bally < 0 || _bally + BallSize > PlayArea.Height)
+        if(_bally < 0)
             _velocityY = -_velocityY;
 
 
@@ -103,6 +103,15 @@ public partial class GamePage : ContentPage
             _velocityY = -Math.Abs(_velocityY);
             _bally = _paddleY - BallSize;
 
+        }
+
+        if(_bally > _paddleY + PaddleHeight)
+        {
+            _timer?.Stop();
+            await DisplayAlertAsync("Game over!", "ball fell out", "back to menu");
+            await Shell.Current.GoToAsync("..");
+            return;
+        
         }
 
         Collision();
@@ -148,17 +157,17 @@ public partial class GamePage : ContentPage
                 double smallestX = Math.Min(overlapLeft, overlapRight);
                 double smallestY = Math.Min(overlapTop, overlapBottom);
 
-                if (smallestX < smallestY)
-                {
-                    _velocityX = -_velocityX;
-                }else if (smallestX > smallestY)
-                {
-                    _velocityY = -_velocityY;
+            if (smallestX < smallestY)
+            {
+                _velocityX = -_velocityX;
+            }
+            else
+                _velocityY = -_velocityY;
 
                     brick.IsVisible = false;
                     _bricks.Remove(brick);
                     break;
-                }
+                
             
         }
     }
@@ -178,6 +187,7 @@ public partial class GamePage : ContentPage
         PlayArea.SizeChanged += (s, e) =>
         {
             _paddleY = PlayArea.Height - 60;
+            _paddleX = (PlayArea.Width - PaddleWidth / 2);
             PlacePaddle();
         };
 
