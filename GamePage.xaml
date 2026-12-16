@@ -10,6 +10,7 @@
               HeightRequest="300"
               VerticalOptions="Start" />
         
-        <AbsoluteLayout x:Name="PlayArea" />
+        <AbsoluteLayout x:Name="PlayArea"
+                        Background="Transparent"/>
     </Grid>
 </ContentPage>

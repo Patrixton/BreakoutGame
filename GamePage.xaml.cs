@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using System.Xml.Serialization;
 
 namespace BreakoutGame;
 
@@ -13,11 +14,20 @@ public partial class GamePage : ContentPage
     private double _velocityY = -4;
     private IDispatcherTimer? _timer;
 
+    //platform var
+    private const double PaddleWidth = 90;
+    private const double PaddleHeight = 15;
+    private BoxView _paddle  = new();
+    private double _paddleX;
+    private double _paddleY = 150;
+    private double _panStartX;
+
     public GamePage()
 	{
 		InitializeComponent();
 		CreateGrid(8);
         CreateBall();
+        Paddle();
 	}
 
     private void CreateGrid(int size)
@@ -80,6 +90,21 @@ public partial class GamePage : ContentPage
         if(_bally < 0 || _bally + BallSize > PlayArea.Height)
             _velocityY = -_velocityY;
 
+
+        var ballRect = new Rect(_ballx, _bally, BallSize, BallSize);
+        var paddleRect = new Rect(_paddleX, _paddleY, PaddleWidth, PaddleHeight);
+
+        if ( _velocityY > 0 && ballRect.IntersectsWith(paddleRect))
+        {
+            double ballCentre = _ballx + BallSize / 2;
+            double paddleCentre = _paddleX + PaddleWidth / 2;
+            double offset = (ballCentre - paddleCentre) / (PaddleWidth / 2);
+            _velocityX = offset * 5;
+            _velocityY = -Math.Abs(_velocityY);
+            _bally = _paddleY - BallSize;
+
+        }
+
         Collision();
         PlaceBall();
 
@@ -114,7 +139,6 @@ public partial class GamePage : ContentPage
             Rect b = brick.Bounds;
 
             if(!ballRect.IntersectsWith(b))
-            
                 continue;
 
                 double overlapTop = ballRect.Bottom - b.Top;
@@ -139,4 +163,47 @@ public partial class GamePage : ContentPage
         }
     }
 
-}	
+    private void Paddle()
+    {
+        _paddle = new BoxView
+        {
+            Color = Colors.Yellow,
+            CornerRadius = 2,
+            WidthRequest = PaddleWidth,
+            HeightRequest = PaddleHeight
+
+        };
+        PlayArea.Add(_paddle);
+
+        PlayArea.SizeChanged += (s, e) =>
+        {
+            _paddleY = PlayArea.Height - 60;
+            PlacePaddle();
+        };
+
+        var pan = new PanGestureRecognizer();
+        pan.PanUpdated += OnPan;
+        PlayArea.GestureRecognizers.Add(pan);
+
+    }
+
+    private void PlacePaddle()
+    {
+        AbsoluteLayout.SetLayoutBounds(_paddle, new Rect(_paddleX, _paddleY, PaddleWidth, PaddleHeight));
+    }
+
+    private void OnPan(object? sender, PanUpdatedEventArgs e)
+    {
+        switch (e.StatusType)
+        {
+            case GestureStatus.Started:
+                _panStartX = _paddleX;
+                break;
+
+            case GestureStatus.Running:
+                _paddleX = Math.Clamp(_panStartX + e.TotalX, 0, PlayArea.Width - PaddleWidth);
+                PlacePaddle();
+                break;
+        }
+    }
+    }
