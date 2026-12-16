@@ -4,6 +4,7 @@ namespace BreakoutGame;
 
 public partial class GamePage : ContentPage
 {
+    private readonly List<Border> _bricks = new();
     private const double BallSize = 20;
     private Ellipse _ball = new();
     private double _ballx = 150;
@@ -43,6 +44,7 @@ public partial class GamePage : ContentPage
                     Margin = new Thickness(3)
                 };
                 BrickGrid.Add(border, col, row);
+                _bricks.Add(border);
             }
         }
     }
@@ -78,6 +80,7 @@ public partial class GamePage : ContentPage
         if(_bally < 0 || _bally + BallSize > PlayArea.Height)
             _velocityY = -_velocityY;
 
+        Collision();
         PlaceBall();
 
     }
@@ -99,6 +102,40 @@ public partial class GamePage : ContentPage
         {
             _timer.Stop();
             _timer.Tick -= OnTick;
+        }
+    }
+
+    private void Collision()
+    {
+        var ballRect = new Rect(_ballx, _bally, BallSize, BallSize);
+
+        foreach(var brick in _bricks)
+        {
+            Rect b = brick.Bounds;
+
+            if(!ballRect.IntersectsWith(b))
+            
+                continue;
+
+                double overlapTop = ballRect.Bottom - b.Top;
+                double overlapBottom = b.Bottom - ballRect.Top;
+                double overlapRight = b.Right - ballRect.Left;
+                double overlapLeft = ballRect.Right - b.Left;
+                double smallestX = Math.Min(overlapLeft, overlapRight);
+                double smallestY = Math.Min(overlapTop, overlapBottom);
+
+                if (smallestX < smallestY)
+                {
+                    _velocityX = -_velocityX;
+                }else if (smallestX > smallestY)
+                {
+                    _velocityY = -_velocityY;
+
+                    brick.IsVisible = false;
+                    _bricks.Remove(brick);
+                    break;
+                }
+            
         }
     }
 
