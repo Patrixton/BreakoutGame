@@ -1,5 +1,7 @@
 using Microsoft.Maui.Controls.Shapes;
 using System.Xml.Serialization;
+using BreakoutGame.Services;
+using BreakoutGame.Models;
 
 namespace BreakoutGame;
 
@@ -22,11 +24,15 @@ public partial class GamePage : ContentPage
     private double _paddleY = 150;
     private double _panStartX;
     private bool _ballPlaced;
+    private readonly SaveService _saveService = new();
+    private int _score;
+    private readonly SaveData _saveData = new();
 
     public GamePage()
 	{
+        _saveData = _saveService.Load();
 		InitializeComponent();
-		CreateGrid(8);
+		CreateGrid(5);
         CreateBall();
         Paddle();
 	}
@@ -166,6 +172,8 @@ public partial class GamePage : ContentPage
                 _velocityY = -_velocityY;
 
                     brick.IsVisible = false;
+            _score += 10;
+            scoreLbl.Text = $"Score: {_score}";
                     _bricks.Remove(brick);
                     break;
                 

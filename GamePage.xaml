@@ -4,13 +4,29 @@
              x:Class="BreakoutGame.GamePage"
              Title="Game">
 
-    <Grid>
+    <Grid
+        x:Name="pageGrid"
+        RowDefinitions="Auto,*"
+        
+        >
+        
+        <Label
+            x:Name="scoreLbl"
+            Grid.Row="0"
+            HorizontalOptions="Start"
+            Text="Score: "
+            FontSize="24"
+            />
 
         <Grid x:Name="BrickGrid"
               HeightRequest="300"
-              VerticalOptions="Start" />
-        
-        <AbsoluteLayout x:Name="PlayArea"
+              Grid.Row="1"
+              VerticalOptions="Start">
+
+        </Grid>
+
+            <AbsoluteLayout x:Name="PlayArea"
+                            Grid.Row="1"
                         Background="Transparent"/>
     </Grid>
 </ContentPage>
