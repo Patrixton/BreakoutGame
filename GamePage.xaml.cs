@@ -30,11 +30,14 @@ public partial class GamePage : ContentPage
 
     public GamePage()
 	{
-        _saveData = _saveService.Load();
+
 		InitializeComponent();
 		CreateGrid(5);
         CreateBall();
         Paddle();
+        _saveData = _saveService.Load();
+        hiScoreLbl.Text = $"Hi-Score: {_saveData.hiScore}";
+
 	}
 
     private void CreateGrid(int size)
@@ -115,6 +118,7 @@ public partial class GamePage : ContentPage
         if(_bally > _paddleY + PaddleHeight)
         {
             _timer?.Stop();
+            SaveHiScore();
             await DisplayAlertAsync("Game over!", "ball fell out", "back to menu");
             await Shell.Current.GoToAsync("..");
             return;
@@ -143,6 +147,7 @@ public partial class GamePage : ContentPage
         {
             _timer.Stop();
             _timer.Tick -= OnTick;
+            SaveHiScore();
         }
     }
 
@@ -178,6 +183,11 @@ public partial class GamePage : ContentPage
                     break;
                 
             
+        }
+
+        if (_score > _saveData.hiScore)
+        {
+            hiScoreLbl.Text = $"Hi-Score: {_score}";
         }
     }
 
@@ -234,4 +244,13 @@ public partial class GamePage : ContentPage
                 break;
         }
     }
+
+    private void SaveHiScore()
+    {
+        if(_score > _saveData.hiScore)
+        {
+            _saveData.hiScore = _score;
+            _saveService.Save(_saveData);
+        }
     }
+}

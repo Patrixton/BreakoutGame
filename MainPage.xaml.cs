@@ -20,7 +20,7 @@ namespace BreakoutGame
 
         protected override void OnAppearing()
         {
-            _saveService.Save(new SaveData { hiScore = 0 });
+            //_saveService.Save(new SaveData { hiScore = 0 });
             base.OnAppearing();
             var data = _saveService.Load();
             score.Text = $"Hi-score: {data.hiScore}";

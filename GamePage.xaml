@@ -14,7 +14,15 @@
             x:Name="scoreLbl"
             Grid.Row="0"
             HorizontalOptions="Start"
-            Text="Score: "
+            Text="Score: 0"
+            FontSize="24"
+            />
+
+        <Label
+            x:Name="hiScoreLbl"
+            Grid.Row="0"
+            HorizontalOptions="End"
+            Text="Hi-Score:"
             FontSize="24"
             />
 
