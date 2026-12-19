@@ -8,6 +8,8 @@ namespace BreakoutGame;
 public partial class GamePage : ContentPage
 {
     private readonly List<Border> _bricks = new();
+
+    //ball var
     private const double BallSize = 20;
     private Ellipse _ball = new();
     private double _ballx = 150;
@@ -28,15 +30,19 @@ public partial class GamePage : ContentPage
     private int _score;
     private readonly SaveData _saveData = new();
 
+    //lives
+    private int _lives = 3;
+
     public GamePage()
 	{
 
 		InitializeComponent();
-		CreateGrid(5);
+		CreateGrid(8);
         CreateBall();
         Paddle();
         _saveData = _saveService.Load();
         hiScoreLbl.Text = $"Hi-Score: {_saveData.hiScore}";
+        livesLbl.Text = $"Lives: {_lives}";
 
 	}
 
@@ -59,9 +65,10 @@ public partial class GamePage : ContentPage
                 {
                     Stroke = Colors.Black,
                     StrokeThickness = 1,
-                    BackgroundColor = Colors.White,
+                    BackgroundColor = Colors.DarkCyan,
                     StrokeShape = new RoundRectangle { CornerRadius = 4 },
-                    Margin = new Thickness(3)
+                    Margin = new Thickness(3),
+                    
                 };
                 BrickGrid.Add(border, col, row);
                 _bricks.Add(border);
@@ -115,16 +122,18 @@ public partial class GamePage : ContentPage
 
         }
 
-        if(_bally > _paddleY + PaddleHeight)
+        if (_bally > _paddleY + PaddleHeight)
         {
+            _lives--;
             _timer?.Stop();
             SaveHiScore();
+            livesLbl.Text = $"Lives: {_lives}";
+
+        } else if (_lives == 0) {
             await DisplayAlertAsync("Game over!", "ball fell out", "back to menu");
             await Shell.Current.GoToAsync("..");
             return;
-        
         }
-
         Collision();
         PlaceBall();
 
@@ -223,6 +232,10 @@ public partial class GamePage : ContentPage
         pan.PanUpdated += OnPan;
         PlayArea.GestureRecognizers.Add(pan);
 
+        var pointer = new PointerGestureRecognizer();
+        pointer.PointerMoved += OnPointerMoved;
+        PlayArea.GestureRecognizers.Add(pointer);
+
     }
 
     private void PlacePaddle()
@@ -253,4 +266,15 @@ public partial class GamePage : ContentPage
             _saveService.Save(_saveData);
         }
     }
+
+    private void OnPointerMoved(object? sender, PointerEventArgs e)
+    {
+        Point? position = e.GetPosition(PlayArea);
+        if (position == null)
+            return;
+
+        _paddleX = Math.Clamp(position.Value.X - PaddleWidth / 2, 0, PlayArea.Width - PaddleWidth);
+        PlacePaddle() ;
+    }
+
 }
