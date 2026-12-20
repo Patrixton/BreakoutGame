@@ -61,5 +61,55 @@
             <AbsoluteLayout x:Name="PlayArea"
                             Grid.Row="1"
                         Background="Transparent"/>
+
+        <Grid
+            x:Name="EndOverlay"
+            IsVisible="False"
+            Grid.Row="1"
+            BackgroundColor="Transparent"
+            
+            >
+
+            <VerticalStackLayout
+                VerticalOptions="Center"
+                HorizontalOptions="Center"
+                Spacing="15"
+                >
+
+                <Label
+                    x:Name="EndTitleLbl"
+                    FontSize="48"
+                    FontAttributes="Bold"
+                    TextColor="Yellow"
+                    HorizontalOptions="Center"
+                    Text="Game Over!"
+                    />
+                <Label
+                    x:Name="EndMsgLbl"
+                    FontSize="22"
+                    TextColor="White"
+                    HorizontalOptions="Center"
+                    
+                    />
+
+                <Button
+                    Text="Play Again"
+                    x:Name="PlayAgainB"
+                    WidthRequest="200"
+                    Clicked="PlayAgainB_Clicked"
+                    />
+                <Button
+                    Text="Back to Menu"
+                    x:Name="MenuB"
+                    WidthRequest="200"
+                    Clicked="MenuB_Clicked"
+                    />
+
+
+
+            </VerticalStackLayout>
+            
+        </Grid>
+
     </Grid>
 </ContentPage>

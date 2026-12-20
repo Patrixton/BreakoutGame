@@ -3,6 +3,7 @@ using System.Xml.Serialization;
 using BreakoutGame.Services;
 using BreakoutGame.Models;
 
+
 namespace BreakoutGame;
 
 public partial class GamePage : ContentPage
@@ -34,11 +35,15 @@ public partial class GamePage : ContentPage
     //lives
     private int _lives = 3;
 
+    //level
+    private int _level = 1;
+    private readonly int[] _gridSizes = { 1, 1, 1};
+
     public GamePage()
 	{
 
 		InitializeComponent();
-		CreateGrid(5);
+        CreateGrid(_gridSizes[_level - 1]);
         CreateBall();
         Paddle();
         _saveData = _saveService.Load();
@@ -134,23 +139,27 @@ public partial class GamePage : ContentPage
             _velocityY  = -Math.Abs(_velocityY);
 
         } else if (_lives <= 0) {
-            _timer?.Stop();
             livesLbl.Text = $"Lives: 0";
-            PauseB.IsEnabled = false;
-            await DisplayAlertAsync("Game over!", "ball fell out", "back to menu");
-            await Shell.Current.GoToAsync("..");
+            //await DisplayAlertAsync("Game over!", "ball fell out", "back to menu");
+            //await Shell.Current.GoToAsync("..");
+            ShowEndOverlay("Game Over!", $"Ball fell out. Score: {_score}");
             return;
         }
         Collision();
         PlaceBall();
 
-        if (_bricks.Count == 0)
+        if (_bricks.Count <= 0)
         {
-            _timer?.Stop();
-            SaveHiScore();
-            PauseB.IsEnabled = false;
-            await DisplayAlertAsync("You win!", $"No more bricks left. Score: {_score}", "Back to Menu");
-            await Shell.Current.GoToAsync("..");
+            if (_level < 3)
+            {
+                _level++;
+                LoadLevel();
+
+            }
+            else
+            {
+                ShowEndOverlay("You win!", $"Score: {_score}");
+            }
             return;
         }
 
@@ -215,6 +224,7 @@ public partial class GamePage : ContentPage
         {
             hiScoreLbl.Text = $"Hi-Score: {_score}";
         }
+
     }
 
     private void Paddle()
@@ -312,13 +322,48 @@ public partial class GamePage : ContentPage
         }
     }
 
-    //private void ResetBall()
-    //{
-    //    _ballx = PlayArea.Width / 2;
-    //    _bally = _paddleY - BallSize - 20;
-    //    _velocityX = 3;
-    //    _velocityY = 4;
-    //    PlaceBall() ;
-    //}
+    private async void PlayAgainB_Clicked(object sender, EventArgs e)
+    {
+        //_lives = 3;
+        //CreateBall();
+        //CreateGrid(8);
+        //_timer?.Start();
+        EndOverlay.IsVisible = false;
+        await Shell.Current.GoToAsync("..");
+        await Shell.Current.GoToAsync("game");
+    }
 
+    private async void MenuB_Clicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("..");
+    }
+
+    private void ShowEndOverlay(String title, String msg)
+    {
+
+        _timer?.Stop();
+        SaveHiScore();
+        EndMsgLbl.Text = msg;
+        EndTitleLbl.Text = title;
+        EndMsgLbl.IsVisible = true;
+        EndTitleLbl.IsVisible = true;
+        EndOverlay.IsVisible = true;
+        PauseB.IsEnabled = false;
+    }
+
+    private void LoadLevel()
+    {
+        BrickGrid.Children.Clear();
+        BrickGrid.RowDefinitions.Clear();
+        BrickGrid.ColumnDefinitions.Clear();
+        _bricks.Clear();
+        CreateGrid(_gridSizes[_level - 1]);
+
+        double ballSpeed = 1 + (_level - 1) * 0.25;
+        _ballx = _paddleX + PaddleWidth / 2 - BallSize / 2;
+        _bally = _paddleY - BallSize - 10;
+        _velocityX = 0;
+        _velocityY = -4 * ballSpeed;
+        PlaceBall();
+    }
 }
