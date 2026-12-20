@@ -8,7 +8,8 @@ namespace BreakoutGame;
 public partial class GamePage : ContentPage
 {
     private readonly List<Border> _bricks = new();
-
+    
+    private bool _paused = false;
     //ball var
     private const double BallSize = 20;
     private Ellipse _ball = new();
@@ -37,7 +38,7 @@ public partial class GamePage : ContentPage
 	{
 
 		InitializeComponent();
-		CreateGrid(8);
+		CreateGrid(5);
         CreateBall();
         Paddle();
         _saveData = _saveService.Load();
@@ -125,17 +126,33 @@ public partial class GamePage : ContentPage
         if (_bally > _paddleY + PaddleHeight)
         {
             _lives--;
-            _timer?.Stop();
             SaveHiScore();
             livesLbl.Text = $"Lives: {_lives}";
+           // _velocityX = -_velocityX;
+            _velocityY = -_velocityY;
+            _bally = _paddleY + PaddleHeight;
+            _velocityY  = -Math.Abs(_velocityY);
 
-        } else if (_lives == 0) {
+        } else if (_lives <= 0) {
+            _timer?.Stop();
+            livesLbl.Text = $"Lives: 0";
+            PauseB.IsEnabled = false;
             await DisplayAlertAsync("Game over!", "ball fell out", "back to menu");
             await Shell.Current.GoToAsync("..");
             return;
         }
         Collision();
         PlaceBall();
+
+        if (_bricks.Count == 0)
+        {
+            _timer?.Stop();
+            SaveHiScore();
+            PauseB.IsEnabled = false;
+            await DisplayAlertAsync("You win!", $"No more bricks left. Score: {_score}", "Back to Menu");
+            await Shell.Current.GoToAsync("..");
+            return;
+        }
 
     }
 
@@ -223,6 +240,7 @@ public partial class GamePage : ContentPage
                 _ballPlaced = true;
                 _bally = _paddleY - BallSize - 10;
                 _ballx = PlayArea.Width / 2;
+
                 PlaceBall();
 
             }
@@ -245,6 +263,7 @@ public partial class GamePage : ContentPage
 
     private void OnPan(object? sender, PanUpdatedEventArgs e)
     {
+        if (_paused) return;
         switch (e.StatusType)
         {
             case GestureStatus.Started:
@@ -269,6 +288,7 @@ public partial class GamePage : ContentPage
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
     {
+        if(_paused) return;
         Point? position = e.GetPosition(PlayArea);
         if (position == null)
             return;
@@ -276,5 +296,29 @@ public partial class GamePage : ContentPage
         _paddleX = Math.Clamp(position.Value.X - PaddleWidth / 2, 0, PlayArea.Width - PaddleWidth);
         PlacePaddle() ;
     }
+
+    private void PauseB_Clicked(object sender, EventArgs e)
+    {
+        if (_paused == false)
+        {
+            _paused = true;
+            _timer?.Stop();
+            PauseB.Text = "Unpause";
+        }else
+        {
+            _paused = false;
+            _timer?.Start();
+            PauseB.Text = "Pause";
+        }
+    }
+
+    //private void ResetBall()
+    //{
+    //    _ballx = PlayArea.Width / 2;
+    //    _bally = _paddleY - BallSize - 20;
+    //    _velocityX = 3;
+    //    _velocityY = 4;
+    //    PlaceBall() ;
+    //}
 
 }
