@@ -21,8 +21,8 @@ public partial class GamePage : ContentPage
     private IDispatcherTimer? _timer;
 
     //platform var
-    private const double PaddleWidth = 90;
-    private const double PaddleHeight = 15;
+    private double _paddleWidth = 90;
+    private double _paddleHeight = 15;
     private BoxView _paddle  = new();
     private double _paddleX;
     private double _paddleY = 150;
@@ -30,23 +30,29 @@ public partial class GamePage : ContentPage
     private bool _ballPlaced;
     private readonly SaveService _saveService = new();
     private int _score;
-    private readonly SaveData _saveData = new();
+    private readonly SaveData _saveData;
 
     //lives
     private int _lives = 3;
 
     //level
     private int _level = 1;
-    private readonly int[] _gridSizes = { 1, 1, 1};
+    private readonly int[] _gridSizes = { 5, 8, 10};
+    private double _difficulty = 1;
 
     public GamePage()
 	{
 
 		InitializeComponent();
+        _saveData = _saveService.Load();
+        _paddleWidth = _saveData.paddleSize switch { 0 => 60, 2 => 130, _ => 90 };
+        _difficulty = _saveData.difficulty switch { 0 => 0.8, 2 => 1.3, _ => 1.0 };
+        _velocityY = -4 * _difficulty;
+        LevelLbl.IsVisible = true;
+        LevelLbl.Text = $"Level: {_level}";
         CreateGrid(_gridSizes[_level - 1]);
         CreateBall();
         Paddle();
-        _saveData = _saveService.Load();
         hiScoreLbl.Text = $"Hi-Score: {_saveData.hiScore}";
         livesLbl.Text = $"Lives: {_lives}";
 
@@ -87,13 +93,25 @@ public partial class GamePage : ContentPage
     {
         AbsoluteLayout.SetLayoutBounds(_ball, new Rect(_ballx, _bally, BallSize, BallSize));
     }
+
+    private Color GetBallColor()
+    {
+        return _saveData.ballColor switch
+        {
+            "Yellow" => Colors.Yellow,
+            "Orange" => Colors.Orange,
+            "Purple" => Colors.Purple,
+            _ => Colors.HotPink
+        };
+    }
     private void CreateBall()
     {
         _ball = new Ellipse
         {
             WidthRequest = BallSize,
             HeightRequest = BallSize,
-            Fill = new SolidColorBrush(Colors.HotPink),
+            //Fill = new SolidColorBrush(Colors.HotPink),
+            Fill = new SolidColorBrush(GetBallColor()),
         };
         PlayArea.Add(_ball);
         PlaceBall();
@@ -115,27 +133,27 @@ public partial class GamePage : ContentPage
 
 
         var ballRect = new Rect(_ballx, _bally, BallSize, BallSize);
-        var paddleRect = new Rect(_paddleX, _paddleY, PaddleWidth, PaddleHeight);
+        var paddleRect = new Rect(_paddleX, _paddleY, _paddleWidth, _paddleHeight);
 
         if ( _velocityY > 0 && ballRect.IntersectsWith(paddleRect))
         {
             double ballCentre = _ballx + BallSize / 2;
-            double paddleCentre = _paddleX + PaddleWidth / 2;
-            double offset = (ballCentre - paddleCentre) / (PaddleWidth / 2);
+            double paddleCentre = _paddleX + _paddleWidth / 2;
+            double offset = (ballCentre - paddleCentre) / (_paddleWidth / 2);
             _velocityX = offset * 5;
             _velocityY = -Math.Abs(_velocityY);
             _bally = _paddleY - BallSize;
 
         }
 
-        if (_bally > _paddleY + PaddleHeight)
+        if (_bally > _paddleY + _paddleHeight)
         {
             _lives--;
             SaveHiScore();
             livesLbl.Text = $"Lives: {_lives}";
            // _velocityX = -_velocityX;
             _velocityY = -_velocityY;
-            _bally = _paddleY + PaddleHeight;
+            _bally = _paddleY + _paddleHeight;
             _velocityY  = -Math.Abs(_velocityY);
 
         } else if (_lives <= 0) {
@@ -233,8 +251,8 @@ public partial class GamePage : ContentPage
         {
             Color = Colors.Yellow,
             CornerRadius = 2,
-            WidthRequest = PaddleWidth,
-            HeightRequest = PaddleHeight
+            WidthRequest = _paddleWidth,
+            HeightRequest = _paddleHeight
 
         };
         PlayArea.Add(_paddle);
@@ -242,7 +260,7 @@ public partial class GamePage : ContentPage
         PlayArea.SizeChanged += (s, e) =>
         {
             _paddleY = PlayArea.Height - 60;
-            _paddleX = (PlayArea.Width - PaddleWidth) / 2;
+            _paddleX = (PlayArea.Width - _paddleWidth) / 2;
             PlacePaddle();
 
             if (!_ballPlaced)
@@ -268,7 +286,7 @@ public partial class GamePage : ContentPage
 
     private void PlacePaddle()
     {
-        AbsoluteLayout.SetLayoutBounds(_paddle, new Rect(_paddleX, _paddleY, PaddleWidth, PaddleHeight));
+        AbsoluteLayout.SetLayoutBounds(_paddle, new Rect(_paddleX, _paddleY, _paddleWidth, _paddleHeight));
     }
 
     private void OnPan(object? sender, PanUpdatedEventArgs e)
@@ -281,7 +299,7 @@ public partial class GamePage : ContentPage
                 break;
 
             case GestureStatus.Running:
-                _paddleX = Math.Clamp(_panStartX + e.TotalX, 0, PlayArea.Width - PaddleWidth);
+                _paddleX = Math.Clamp(_panStartX + e.TotalX, 0, PlayArea.Width - _paddleWidth);
                 PlacePaddle();
                 break;
         }
@@ -303,7 +321,7 @@ public partial class GamePage : ContentPage
         if (position == null)
             return;
 
-        _paddleX = Math.Clamp(position.Value.X - PaddleWidth / 2, 0, PlayArea.Width - PaddleWidth);
+        _paddleX = Math.Clamp(position.Value.X - _paddleWidth / 2, 0, PlayArea.Width - _paddleWidth);
         PlacePaddle() ;
     }
 
@@ -353,6 +371,9 @@ public partial class GamePage : ContentPage
 
     private void LoadLevel()
     {
+
+        LevelLbl.Text = $"Level: {_level}";
+
         BrickGrid.Children.Clear();
         BrickGrid.RowDefinitions.Clear();
         BrickGrid.ColumnDefinitions.Clear();
@@ -360,10 +381,12 @@ public partial class GamePage : ContentPage
         CreateGrid(_gridSizes[_level - 1]);
 
         double ballSpeed = 1 + (_level - 1) * 0.25;
-        _ballx = _paddleX + PaddleWidth / 2 - BallSize / 2;
+        _ballx = _paddleX + _paddleWidth / 2 - BallSize / 2;
         _bally = _paddleY - BallSize - 10;
         _velocityX = 0;
-        _velocityY = -4 * ballSpeed;
+        _velocityY = -4 * ballSpeed * _difficulty;
         PlaceBall();
     }
+
+
 }

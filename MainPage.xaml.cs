@@ -26,6 +26,10 @@ namespace BreakoutGame
             score.Text = $"Hi-score: {data.hiScore}";
         }
 
+        private async void SettingsB_Clicked(object sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync("settings");
+        }
     }
 
 

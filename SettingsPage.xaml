@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BreakoutGame.SettingsPage"
+             Title="SettingsPage">
+
+
+    <VerticalStackLayout Padding="30" Spacing="20">
+
+        <Label Text="Difficulty" FontSize="20" />
+        <Picker x:Name="DifficultyPicker"
+                SelectedIndexChanged="DifficultyPicker_SelectedIndexChanged">
+            <Picker.ItemsSource>
+                <x:Array Type="{x:Type x:String}">
+                    <x:String>Easy</x:String>
+                    <x:String>Normal</x:String>
+                    <x:String>Hard</x:String>
+                </x:Array>
+            </Picker.ItemsSource>
+        </Picker>
+
+        <Label Text="Ball colour" FontSize="20" />
+        <Picker x:Name="ColourPicker"
+                SelectedIndexChanged="ColourPicker_SelectedIndexChanged">
+            <Picker.ItemsSource>
+                <x:Array Type="{x:Type x:String}">
+                    <x:String>HotPink</x:String>
+                    <x:String>Yellow</x:String>
+                    <x:String>Orange</x:String>
+                    <x:String>Purple</x:String>
+                </x:Array>
+            </Picker.ItemsSource>
+        </Picker>
+
+        <Label Text="Paddle size" FontSize="20" />
+        <Picker x:Name="PaddlePicker"
+                SelectedIndexChanged="PaddlePicker_SelectedIndexChanged">
+            <Picker.ItemsSource>
+                <x:Array Type="{x:Type x:String}">
+                    <x:String>Small</x:String>
+                    <x:String>Normal</x:String>
+                    <x:String>Large</x:String>
+                </x:Array>
+            </Picker.ItemsSource>
+        </Picker>
+
+    </VerticalStackLayout>
+</ContentPage>

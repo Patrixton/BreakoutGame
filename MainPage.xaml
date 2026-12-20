@@ -26,7 +26,17 @@
             BorderWidth="5"
             BorderColor="Yellow"
             Clicked="PlayB_Clicked"
-            Margin="500,100,500,0"
+            Margin="0,100,0,0"
+            />
+
+        <Button
+            x:Name="SettingsB"
+            Text="Settings"
+            BorderWidth="5"
+            BorderColor="Purple"
+            Clicked="SettingsB_Clicked"
+            FontSize="24"
+            Margin="0,100,0,0"
             />
 
     </VerticalStackLayout>
