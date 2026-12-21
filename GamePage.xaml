@@ -39,7 +39,7 @@
             FontSize="24"
             />
 
-        <Label
+            <Label
             x:Name="hiScoreLbl"
             Grid.Row="0"
             Grid.Column="3"

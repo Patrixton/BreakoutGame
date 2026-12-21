@@ -44,5 +44,18 @@
             </Picker.ItemsSource>
         </Picker>
 
+        <Label Text="Custom paddle image" FontSize="20" />
+        <Button x:Name="PickImageB"
+        Text="Choose image"
+        Clicked="PickImageB_Clicked" />
+        <Image x:Name="PaddlePreview"
+       HeightRequest="40"
+       WidthRequest="120"
+       Aspect="AspectFill"
+       HorizontalOptions="Start" />
+        <Button x:Name="ClearImageB"
+        Text="Remove image"
+        Clicked="ClearImageB_Clicked" />
+
     </VerticalStackLayout>
 </ContentPage>

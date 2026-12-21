@@ -18,7 +18,12 @@
             Text="Score: 0"
             FontSize="24"
             />
-        
+
+        <Label 
+                x:Name="levelsLbl" 
+                HorizontalTextAlignment="Center" 
+                FontSize="24" />
+
         <Button
             x:Name="PlayB"
             Text="Play"

@@ -1,5 +1,4 @@
 using Microsoft.Maui.Controls.Shapes;
-using System.Xml.Serialization;
 using BreakoutGame.Services;
 using BreakoutGame.Models;
 
@@ -23,9 +22,9 @@ public partial class GamePage : ContentPage
     //platform var
     private double _paddleWidth = 90;
     private double _paddleHeight = 15;
-    private BoxView _paddle  = new();
+    private View _paddle  = new BoxView();
     private double _paddleX;
-    private double _paddleY = 150;
+    private double _paddleY;
     private double _panStartX;
     private bool _ballPlaced;
     private readonly SaveService _saveService = new();
@@ -37,8 +36,15 @@ public partial class GamePage : ContentPage
 
     //level
     private int _level = 1;
-    private readonly int[] _gridSizes = { 5, 8, 10};
+    private readonly int[] _gridSizes = { 5, 10, 10};
     private double _difficulty = 1;
+    private readonly Dictionary<Border, int> _hits = new();
+    private int _levelStartScore;
+
+
+    //powerups
+    private readonly List<PowerUp> _powerUps = new();
+    private const double PowerUpSize = 16;
 
     public GamePage()
 	{
@@ -55,6 +61,7 @@ public partial class GamePage : ContentPage
         Paddle();
         hiScoreLbl.Text = $"Hi-Score: {_saveData.hiScore}";
         livesLbl.Text = $"Lives: {_lives}";
+        PopLabel(livesLbl);
 
 	}
 
@@ -82,6 +89,7 @@ public partial class GamePage : ContentPage
                     Margin = new Thickness(3),
                     
                 };
+                _hits[border] = _level == 3 ? 2 : 1;
                 BrickGrid.Add(border, col, row);
                 _bricks.Add(border);
             }
@@ -155,6 +163,7 @@ public partial class GamePage : ContentPage
             _velocityY = -_velocityY;
             _bally = _paddleY + _paddleHeight;
             _velocityY  = -Math.Abs(_velocityY);
+            PopLabel(livesLbl);
 
         } else if (_lives <= 0) {
             livesLbl.Text = $"Lives: 0";
@@ -164,18 +173,21 @@ public partial class GamePage : ContentPage
             return;
         }
         Collision();
+        MovePowerUps(paddleRect);
         PlaceBall();
 
         if (_bricks.Count <= 0)
         {
             if (_level < 3)
             {
+                RecordLevelResult();
                 _level++;
                 LoadLevel();
 
             }
             else
             {
+                RecordLevelResult();
                 ShowEndOverlay("You win!", $"Score: {_score}");
             }
             return;
@@ -191,6 +203,7 @@ public partial class GamePage : ContentPage
         _timer.Interval = TimeSpan.FromMilliseconds(17);
         _timer.Tick += OnTick;
         _timer.Start();
+
     }
 
     protected override void OnDisappearing()
@@ -228,14 +241,27 @@ public partial class GamePage : ContentPage
             }
             else
                 _velocityY = -_velocityY;
+            _hits[brick]--;
 
-                    brick.IsVisible = false;
+            if (_hits[brick] > 0)
+            {
+                brick.BackgroundColor = Colors.LightCyan;
+                _score += 5;
+                scoreLbl.Text = $"Score: {_score}";
+                break;
+            }
+
+            //brick.IsVisible = false;
+            ExplodeBrick(brick);
+            SpawnDebris(b);
+            _bricks.Remove(brick);
+            _hits.Remove(brick);
             _score += 10;
             scoreLbl.Text = $"Score: {_score}";
-                    _bricks.Remove(brick);
-                    break;
-                
-            
+
+            if (Random.Shared.Next(100) < 20)
+                SpawnPowerUp(b);
+            break;
         }
 
         if (_score > _saveData.hiScore)
@@ -247,14 +273,29 @@ public partial class GamePage : ContentPage
 
     private void Paddle()
     {
-        _paddle = new BoxView
-        {
-            Color = Colors.Yellow,
-            CornerRadius = 2,
-            WidthRequest = _paddleWidth,
-            HeightRequest = _paddleHeight
+        bool useImage = !string.IsNullOrEmpty(_saveData.paddleImagePath)
+                        && File.Exists(_saveData.paddleImagePath);
 
-        };
+        if (useImage)
+        {
+            _paddle = new Image
+            {
+                Source = ImageSource.FromFile(_saveData.paddleImagePath),
+                Aspect = Aspect.Fill,
+                WidthRequest = _paddleWidth,
+                HeightRequest = _paddleHeight
+            };
+        }
+        else
+        {
+            _paddle = new BoxView
+            {
+                Color = Colors.Yellow,
+                CornerRadius = 2,
+                WidthRequest = _paddleWidth,
+                HeightRequest = _paddleHeight
+            };
+        }
         PlayArea.Add(_paddle);
 
         PlayArea.SizeChanged += (s, e) =>
@@ -268,9 +309,7 @@ public partial class GamePage : ContentPage
                 _ballPlaced = true;
                 _bally = _paddleY - BallSize - 10;
                 _ballx = PlayArea.Width / 2;
-
                 PlaceBall();
-
             }
         };
 
@@ -281,7 +320,6 @@ public partial class GamePage : ContentPage
         var pointer = new PointerGestureRecognizer();
         pointer.PointerMoved += OnPointerMoved;
         PlayArea.GestureRecognizers.Add(pointer);
-
     }
 
     private void PlacePaddle()
@@ -365,7 +403,10 @@ public partial class GamePage : ContentPage
         EndTitleLbl.Text = title;
         EndMsgLbl.IsVisible = true;
         EndTitleLbl.IsVisible = true;
+        //EndOverlay.IsVisible = true;
+        EndOverlay.Opacity = 0;
         EndOverlay.IsVisible = true;
+        _ = EndOverlay.FadeTo(1, 400);
         PauseB.IsEnabled = false;
     }
 
@@ -378,6 +419,13 @@ public partial class GamePage : ContentPage
         BrickGrid.RowDefinitions.Clear();
         BrickGrid.ColumnDefinitions.Clear();
         _bricks.Clear();
+        _hits.Clear();
+        _levelStartScore = _score;
+
+        foreach (var p in _powerUps)
+            PlayArea.Remove(p.Shape);
+        _powerUps.Clear();
+
         CreateGrid(_gridSizes[_level - 1]);
 
         double ballSpeed = 1 + (_level - 1) * 0.25;
@@ -388,5 +436,99 @@ public partial class GamePage : ContentPage
         PlaceBall();
     }
 
+    private void SpawnPowerUp(Rect brickBounds)
+    {
+        var p = new PowerUp
+        {
+            Shape = new Ellipse
+            {
+                WidthRequest = PowerUpSize,
+                HeightRequest = PowerUpSize,
+                Fill = new SolidColorBrush(Colors.LimeGreen)
+            },
+            X = brickBounds.Center.X - PowerUpSize / 2,
+            Y = brickBounds.Center.Y
+        };
 
+        PlayArea.Add(p.Shape);
+        AbsoluteLayout.SetLayoutBounds(p.Shape, new Rect(p.X, p.Y, PowerUpSize, PowerUpSize));
+        _powerUps.Add(p);
+    }
+
+    private void MovePowerUps(Rect paddleRect)
+    {
+        foreach (var p in _powerUps.ToList())
+        {
+            p.Y += 3;
+            AbsoluteLayout.SetLayoutBounds(p.Shape, new Rect(p.X, p.Y, PowerUpSize, PowerUpSize));
+
+            var rect = new Rect(p.X, p.Y, PowerUpSize, PowerUpSize);
+
+            if (rect.IntersectsWith(paddleRect))
+            {
+                _lives++;
+                livesLbl.Text = $"Lives: {_lives}";
+                PlayArea.Remove(p.Shape);
+                _powerUps.Remove(p);
+            }
+            else if (p.Y > PlayArea.Height)
+            {
+                PlayArea.Remove(p.Shape);
+                _powerUps.Remove(p);
+            }
+        }
+    }
+
+    private async void ExplodeBrick(Border brick)
+    {
+        await Task.WhenAll(brick.ScaleTo(1.6, 150), brick.FadeTo(0, 150));
+        brick.IsVisible = false;
+    }
+
+    private void SpawnDebris(Rect b)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            var piece = new BoxView
+            {
+                Color = Colors.OrangeRed,
+                WidthRequest = 6,
+                HeightRequest = 6
+            };
+
+            PlayArea.Add(piece);
+            AbsoluteLayout.SetLayoutBounds(piece, new Rect(b.Center.X, b.Center.Y, 6, 6));
+
+            double dx = Random.Shared.Next(-40, 41);
+            double dy = Random.Shared.Next(-40, 41);
+            _ = AnimatePiece(piece, dx, dy);
+        }
+    }
+
+    private async Task AnimatePiece(View piece, double dx, double dy)
+    {
+        await Task.WhenAll(piece.TranslateTo(dx, dy, 300), piece.FadeTo(0, 300));
+        PlayArea.Remove(piece);
+    }
+
+    private async void PopLabel(Label label)
+    {
+        await label.ScaleTo(1.5, 100);
+        await label.ScaleTo(1, 100);
+    }
+
+    private void RecordLevelResult()
+    {
+        int levelScore = _score - _levelStartScore;
+
+        if (_saveData.levelBest == null || _saveData.levelBest.Length < 3)
+            _saveData.levelBest = new int[3];
+
+        if (levelScore > _saveData.levelBest[_level - 1])
+            _saveData.levelBest[_level - 1] = levelScore;
+
+        _saveData.levelsUnlocked = Math.Max(_saveData.levelsUnlocked, Math.Min(_level + 1, 3));
+
+        _saveService.Save(_saveData);
+    }
 }

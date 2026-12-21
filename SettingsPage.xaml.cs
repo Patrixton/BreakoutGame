@@ -19,6 +19,13 @@ public partial class SettingsPage : ContentPage
         base.OnAppearing();
         _loading = true;
         _saveData = _saveService.Load();
+
+        if (!string.IsNullOrEmpty(_saveData.paddleImagePath) && File.Exists(_saveData.paddleImagePath))
+        {
+
+            PaddlePreview.Source = ImageSource.FromFile(_saveData.paddleImagePath);
+        }
+
         DifficultyPicker.SelectedIndex = _saveData.difficulty;
         PaddlePicker.SelectedIndex = _saveData.paddleSize;
         string[] colours = { "HotPink", "Yellow", "Orange", "Purple" };
@@ -45,5 +52,42 @@ public partial class SettingsPage : ContentPage
         if (_loading) return;
         _saveData.paddleSize = PaddlePicker.SelectedIndex;
         _saveService.Save(_saveData);
+    }
+
+    private async void PickImageB_Clicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            FileResult? result = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = "Choose a paddle image",
+                FileTypes = FilePickerFileType.Images
+            });
+
+            if (result == null)
+                return;                                   // player cancelled
+
+            string destination = Path.Combine(FileSystem.AppDataDirectory, "paddle.png");
+
+            using Stream input = await result.OpenReadAsync();
+            using FileStream output = File.Create(destination);
+            await input.CopyToAsync(output);
+
+            _saveData.paddleImagePath = destination;
+            _saveService.Save(_saveData);
+            PaddlePreview.Source = ImageSource.FromFile(destination);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Image pick failed: {ex.Message}");
+            await DisplayAlertAsync("Oops", "Couldn't load that image.", "OK");
+        }
+    }
+
+    private void ClearImageB_Clicked(object? sender, EventArgs e)
+    {
+        _saveData.paddleImagePath = "";
+        _saveService.Save(_saveData);
+        PaddlePreview.Source = null;
     }
 }
