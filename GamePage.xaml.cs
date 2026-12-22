@@ -36,7 +36,7 @@ public partial class GamePage : ContentPage
 
     //level
     private int _level = 1;
-    private readonly int[] _gridSizes = { 5, 10, 10};
+    private readonly int[] _gridSizes = { 3, 4, 5};
     private double _difficulty = 1;
     private readonly Dictionary<Border, int> _hits = new();
     private int _levelStartScore;
